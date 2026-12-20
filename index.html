@@ -1,0 +1,1502 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>極限手沖：世界冠軍之路 v14 完全手繪水彩版</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #1a1410;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang HK", "Noto Sans TC", "Microsoft JhengHei", sans-serif;
+      touch-action: none;
+    }
+    #game-wrap {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      max-width: 520px;
+      margin: 0 auto;
+      overflow: hidden;
+      background: #2b211a;
+      box-shadow: 0 0 40px rgba(0,0,0,0.8);
+    }
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+    }
+    /* 頂部控制列 */
+    #top-bar {
+      position: absolute;
+      top: max(10px, env(safe-area-inset-top));
+      left: 10px;
+      right: 10px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      pointer-events: none;
+      z-index: 30;
+    }
+    .hud-pill {
+      pointer-events: auto;
+      background: rgba(24, 18, 14, 0.82);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: #fff6e8;
+      border: 1.5px solid rgba(255, 224, 178, 0.35);
+      border-radius: 999px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+    }
+    .icon-btn {
+      pointer-events: auto;
+      background: rgba(24, 18, 14, 0.85);
+      color: #fff6e8;
+      border: 1.5px solid rgba(255, 224, 178, 0.55);
+      border-radius: 12px;
+      width: 40px;
+      height: 40px;
+      font-size: 18px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.35);
+    }
+    .icon-btn:active { transform: scale(0.92); }
+    .icon-btn svg { width: 20px; height: 20px; fill: #fff6e8; stroke: #fff6e8; }
+
+    /* 高對比大字干擾 / Small Talk 對話框 */
+    #dialog-overlay {
+      position: absolute;
+      top: 56px;
+      left: 12px;
+      right: 12px;
+      z-index: 40;
+      pointer-events: none;
+      display: none;
+    }
+    #dialog-overlay.active {
+      display: block;
+      animation: popIn 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+    }
+    @keyframes popIn {
+      from { transform: translateY(-10px) scale(0.94); opacity: 0; }
+      to { transform: translateY(0) scale(1); opacity: 1; }
+    }
+    .comic-card {
+      pointer-events: auto;
+      background: #fffaf0;
+      color: #26180f;
+      border: 3px solid #26180f;
+      border-radius: 16px;
+      padding: 12px 14px;
+      box-shadow: 0 8px 0 rgba(38, 24, 15, 0.85), 0 14px 28px rgba(0,0,0,0.45);
+    }
+    .comic-card.urgent {
+      background: #fff5cc;
+      border-color: #b91c1c;
+      box-shadow: 0 8px 0 #7f1d1d, 0 14px 28px rgba(185, 28, 28, 0.4);
+    }
+    .comic-card.smalltalk {
+      background: #f0fdf4;
+      border-color: #166534;
+      box-shadow: 0 8px 0 #14532d, 0 14px 28px rgba(22, 101, 52, 0.28);
+    }
+    .dialog-body {
+      display: flex;
+      gap: 10px;
+      align-items: center;
+      margin-bottom: 10px;
+    }
+    .dialog-avatar {
+      width: 68px;
+      height: 68px;
+      flex-shrink: 0;
+      border-radius: 14px;
+      border: 2.5px solid #26180f;
+      background: #ffffff;
+      object-fit: cover;
+      object-position: top center;
+      display: none;
+    }
+    .dialog-avatar.show { display: block; }
+    .dialog-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.4px;
+    }
+    .dialog-text {
+      font-size: 15px;
+      font-weight: 900;
+      line-height: 1.35;
+      color: #1f130b;
+    }
+    .dialog-timer-bar {
+      width: 100%;
+      height: 6px;
+      background: rgba(0,0,0,0.12);
+      border-radius: 99px;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .dialog-timer-fill {
+      height: 100%;
+      background: #d97706;
+      width: 100%;
+      transition: width 0.08s linear;
+    }
+    .comic-card.urgent .dialog-timer-fill { background: #dc2626; }
+    .comic-card.smalltalk .dialog-timer-fill { background: #16a34a; }
+    .dialog-options {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    .dialog-btn {
+      background: #26180f;
+      color: #fff8eb;
+      border: 2px solid #26180f;
+      border-radius: 12px;
+      padding: 10px 8px;
+      font-size: 14px;
+      font-weight: 800;
+      min-height: 42px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      line-height: 1.2;
+      box-shadow: 0 3px 0 rgba(0,0,0,0.35);
+    }
+    .dialog-btn:active { transform: translateY(2px); box-shadow: none; }
+    .comic-card.smalltalk .dialog-btn {
+      background: #166534;
+      border-color: #14532d;
+    }
+
+    /* 模態視窗 */
+    .modal-backdrop {
+      position: absolute;
+      inset: 0;
+      background: rgba(18, 12, 8, 0.72);
+      backdrop-filter: blur(6px);
+      -webkit-backdrop-filter: blur(6px);
+      z-index: 60;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    .modal-backdrop.active { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 390px;
+      background: #fdf6e9;
+      color: #2b1d14;
+      border: 3px solid #2b1d14;
+      border-radius: 22px;
+      padding: 20px;
+      box-shadow: 0 12px 0 rgba(20, 12, 8, 0.75), 0 24px 48px rgba(0,0,0,0.5);
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-title {
+      font-size: 22px;
+      font-weight: 900;
+      text-align: center;
+      margin: 0 0 6px 0;
+    }
+    .modal-sub {
+      font-size: 13px;
+      color: #6b4f3a;
+      text-align: center;
+      margin-bottom: 12px;
+      line-height: 1.45;
+    }
+    .name-input {
+      width: 100%;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border: 2px solid #c9b59c;
+      background: #fff;
+      color: #2b1d14;
+      font-size: 14px;
+      font-weight: 700;
+      margin-bottom: 12px;
+      outline: none;
+    }
+    .name-input:focus { border-color: #d97706; }
+
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .theme-btn {
+      padding: 9px 8px;
+      border-radius: 12px;
+      border: 2px solid #c9b59c;
+      background: #fffaf0;
+      color: #3d2a1d;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      position: relative;
+    }
+    .theme-btn.selected {
+      border-color: #2b1d14;
+      background: #f59e0b;
+      color: #1f130b;
+      box-shadow: 0 2px 0 #2b1d14;
+    }
+    .theme-btn.locked {
+      background: #e5ded3;
+      color: #8c7b6b;
+      border-color: #c2b6a6;
+      cursor: not-allowed;
+    }
+    .theme-btn span.unlock-hint {
+      display: block;
+      font-size: 10px;
+      font-weight: 600;
+      margin-top: 2px;
+      opacity: 0.85;
+    }
+
+    .progress-box {
+      background: #fff;
+      border: 2px solid #d4bfa6;
+      border-radius: 14px;
+      padding: 10px 12px;
+      margin-bottom: 14px;
+    }
+    .progress-box strong {
+      display: block;
+      font-size: 14px;
+      color: #2b1d14;
+      margin-bottom: 3px;
+    }
+    .progress-box span {
+      font-size: 12px;
+      color: #6b4f3a;
+      font-weight: 600;
+    }
+
+    .primary-btn {
+      width: 100%;
+      padding: 13px;
+      border-radius: 14px;
+      border: 2.5px solid #2b1d14;
+      background: #d97706;
+      color: #fff;
+      font-size: 16px;
+      font-weight: 900;
+      cursor: pointer;
+      box-shadow: 0 4px 0 #2b1d14;
+    }
+    .primary-btn:active { transform: translateY(2px); box-shadow: 0 2px 0 #2b1d14; }
+    .primary-btn:disabled { opacity: 0.6; cursor: not-allowed; }
+    .secondary-btn {
+      width: 100%;
+      padding: 11px;
+      border-radius: 12px;
+      border: 2px solid #2b1d14;
+      background: #fff;
+      color: #2b1d14;
+      font-size: 14px;
+      font-weight: 800;
+      cursor: pointer;
+      margin-top: 8px;
+    }
+    .stat-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      border-bottom: 1px dashed #d6c3ac;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .quote-box {
+      margin: 12px 0;
+      padding: 12px;
+      background: #fff3d6;
+      border-left: 5px solid #d97706;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      line-height: 1.5;
+      color: #3d2412;
+    }
+    .credit-footer {
+      text-align: center;
+      font-size: 10px;
+      color: #8c7056;
+      margin-top: 12px;
+      line-height: 1.5;
+      font-weight: 600;
+    }
+    .lb-list {
+      max-height: 280px;
+      overflow-y: auto;
+      margin-bottom: 12px;
+    }
+    .lb-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 10px;
+      border-bottom: 1px solid #e5d8c5;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .lb-row:nth-child(1) { background: #fef3c7; border-radius: 8px; }
+    .lb-rank { width: 26px; font-weight: 900; color: #b45309; }
+    .lb-name { flex: 1; padding: 0 6px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .lb-score { font-weight: 900; color: #166534; }
+
+    #serve-btn {
+      position: absolute;
+      bottom: 152px;
+      left: 18px;
+      z-index: 45;
+      display: none;
+      padding: 12px 20px;
+      border-radius: 999px;
+      border: 3px solid #26180f;
+      background: #f59e0b;
+      color: #1f130b;
+      font-size: 15px;
+      font-weight: 900;
+      box-shadow: 0 5px 0 #26180f, 0 10px 20px rgba(0,0,0,0.4);
+      cursor: pointer;
+      animation: bounceBtn 1s infinite;
+    }
+    @keyframes bounceBtn {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-5px); }
+    }
+  </style>
+</head>
+<body>
+<div id="game-wrap">
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- 頂部狀態列 -->
+  <div id="top-bar">
+    <div class="hud-pill" id="stage-pill">☕ 第 1 關 · 4:6 經典法</div>
+    <div style="display:flex; gap:8px;">
+      <button class="icon-btn" id="bgm-btn" title="切換音樂">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M9 18V5l12-2v13" fill="none" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="6" cy="18" r="3"/>
+          <circle cx="18" cy="16" r="3"/>
+        </svg>
+      </button>
+      <button class="icon-btn" id="pause-btn" title="暫停">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <rect x="6" y="4" width="4" height="16" rx="1"/>
+          <rect x="14" y="4" width="4" height="16" rx="1"/>
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- 干擾 / Small Talk 氣泡 -->
+  <div id="dialog-overlay">
+    <div class="comic-card" id="dialog-card">
+      <div class="dialog-header">
+        <span id="dialog-tag">🚨 突發干擾</span>
+        <span id="dialog-slow-badge">0.7x 子彈時間</span>
+      </div>
+      <div class="dialog-body">
+        <img id="dialog-avatar" class="dialog-avatar" alt="角色" />
+        <div class="dialog-text" id="dialog-text">問題載入中...</div>
+      </div>
+      <div class="dialog-timer-bar">
+        <div class="dialog-timer-fill" id="dialog-timer-fill"></div>
+      </div>
+      <div class="dialog-options">
+        <button class="dialog-btn" id="opt-0">選項 A</button>
+        <button class="dialog-btn" id="opt-1">選項 B</button>
+      </div>
+    </div>
+  </div>
+
+  <button id="serve-btn">☕ 親手遞給客人試飲！</button>
+
+  <!-- 主畫面 -->
+  <div class="modal-backdrop active" id="start-modal">
+    <div class="modal-card">
+      <h1 class="modal-title">極限手沖：世界冠軍之路</h1>
+      <p class="modal-sub">v14 完全手繪水彩版 · 過關解鎖 6 大咖啡店場景</p>
+
+      <input type="text" id="cafe-name-input" class="name-input" placeholder="為你嘅咖啡館改名（排行榜顯示）" maxlength="16" />
+
+      <div class="progress-box" id="stage-progress-box">
+        <strong id="next-stage-title">目前挑戰：第 1 關 · 4:6 經典法</strong>
+        <span id="next-stage-desc">客人：眼鏡文青 · 粉水比 20g : 300g (1:15) · 已通關 0 / 12</span>
+      </div>
+
+      <div style="font-size:12px; font-weight:800; margin-bottom:6px; color:#5a3e28;">🎨 咖啡店場景（預設：復古意式咖啡室）：</div>
+      <div class="theme-grid" id="start-theme-grid"></div>
+
+      <button class="primary-btn" id="start-game-btn">🚪 開門營業，迎客開沖！</button>
+      <button class="secondary-btn" id="open-lb-btn">🏆 全球排行榜</button>
+      <div class="credit-footer">
+        Created by Henry Hui | @lazybarista.coffee<br/>
+        © 2026 Coffee Project HK
+      </div>
+    </div>
+  </div>
+
+  <!-- 暫停選單 -->
+  <div class="modal-backdrop" id="pause-modal">
+    <div class="modal-card">
+      <h2 class="modal-title">⏸ 沖煮暫停</h2>
+      <p class="modal-sub">已凍結計時、物理晃動與水流聲</p>
+      <div style="font-size:12px; font-weight:800; margin-bottom:6px;">切換已解鎖場景：</div>
+      <div class="theme-grid" id="pause-theme-grid"></div>
+      <div style="font-size:12px; font-weight:800; margin-bottom:6px;">背景音樂風格：</div>
+      <div style="display:flex; gap:8px; margin-bottom:12px;">
+        <button class="theme-btn" id="music-lofi" style="flex:1;">Lo-Fi Jazz</button>
+        <button class="theme-btn" id="music-bossa" style="flex:1;">Bossa Nova</button>
+        <button class="theme-btn" id="music-off" style="flex:1;">關音樂</button>
+      </div>
+      <button class="primary-btn" id="resume-btn">▶️ 繼續沖煮</button>
+      <button class="secondary-btn" id="restart-btn">🔄 重新開始本關</button>
+      <button class="secondary-btn" id="back-menu-btn">🏠 返回主畫面</button>
+    </div>
+  </div>
+
+  <!-- 結算報告 -->
+  <div class="modal-backdrop" id="result-modal">
+    <div class="modal-card">
+      <h2 class="modal-title" id="result-rank">🏆 傳說級</h2>
+      <div class="modal-sub" id="result-subtitle">客人即場試飲評價</div>
+      <div class="quote-box" id="result-quote">「評價載入中...」</div>
+      <div id="unlock-banner" style="display:none; background:#dcfce7; border:2px solid #166534; color:#14532d; border-radius:10px; padding:8px 10px; font-size:13px; font-weight:800; text-align:center; margin-bottom:10px;"></div>
+      <div class="stat-row"><span>萃取甜度</span><span id="res-sweet">96%</span></div>
+      <div class="stat-row"><span>最終水量誤差</span><span id="res-err">±1.2g</span></div>
+      <div class="stat-row"><span>總耗時</span><span id="res-time">02:10</span></div>
+      <div class="stat-row"><span>干擾 / Small Talk</span><span id="res-talk">2 / 2</span></div>
+      <button class="primary-btn" id="submit-lb-btn" style="margin-top:12px; background:#166534;">📤 提交成績到全球排行榜</button>
+      <button class="primary-btn" id="next-stage-btn" style="margin-top:8px;">➡️ 挑戰下一關</button>
+      <button class="secondary-btn" id="retry-stage-btn">🔄 再沖一杯本關</button>
+      <button class="secondary-btn" id="menu-from-result-btn">🏠 返回主畫面</button>
+    </div>
+  </div>
+
+  <!-- 全球排行榜 -->
+  <div class="modal-backdrop" id="lb-modal">
+    <div class="modal-card">
+      <h2 class="modal-title">🏆 全球咖啡師排行榜</h2>
+      <p class="modal-sub">Top 10 最高甜度萃取紀錄</p>
+      <div class="lb-list" id="lb-list">載入中...</div>
+      <button class="secondary-btn" id="close-lb-btn">關閉</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const LEADERBOARD_API_URL = 'https://script.google.com/macros/s/AKfycbxSTwX45r3zWHjjB_W1w4U4-WEpOrT-OuaAis8WDUDd1-QDYtdPfy9cTSHPWXz47QKr/exec';
+
+  // =========================================================================
+  // 1. 進度與場景解鎖存檔 (localStorage)
+  // =========================================================================
+  const SAVE_KEY = 'superbarista_v14_save';
+  let saveData = {
+    cafeName: '',
+    maxClearedStage: 0,
+    selectedThemeId: 'italian',
+  };
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    if (raw) saveData = Object.assign(saveData, JSON.parse(raw));
+  } catch (e) {}
+  function persistSave() {
+    try { localStorage.setItem(SAVE_KEY, JSON.stringify(saveData)); } catch (e) {}
+  }
+
+  // =========================================================================
+  // 2. 全部 25 張手繪水彩圖片資源載入器
+  // =========================================================================
+  const ASSETS = {};
+  const ASSET_LIST = {
+    bg_italian:    'bg_italian.jpg',
+    bg_kissaten:   'bg_kissaten.jpg',
+    bg_minimal:    'bg_minimal.jpg',
+    bg_aussie:     'bg_aussie.jpg',
+    bg_chain:      'bg_chain.jpg',
+    bg_hk:         'bg_hk.jpg',
+    dripper:       'dripper.png',
+    server:        'server.png',
+    kettle:        'kettle.png',
+    guest_01:      'guest_01.png',
+    guest_02:      'guest_02.png',
+    guest_03:      'guest_03.png',
+    guest_04:      'guest_04.png',
+    guest_05:      'guest_05.png',
+    guest_06:      'guest_06.png',
+    guest_07:      'guest_07.png',
+    guest_08:      'guest_08.png',
+    guest_09:      'guest_09.png',
+    guest_10:      'guest_10.png',
+    guest_11:      'guest_11.png',
+    guest_12:      'guest_12.png',
+    int_auntie:    'int_auntie.png',
+    int_colleague: 'int_colleague.png',
+    int_delivery:  'int_delivery.png',
+    int_uncle:     'int_uncle.png',
+  };
+  Object.entries(ASSET_LIST).forEach(([key, src]) => {
+    const img = new Image();
+    img.crossOrigin = 'anonymous';
+    img.onload = () => { ASSETS[key] = img; };
+    img.onerror = () => { ASSETS[key] = null; };
+    img.src = src;
+  });
+
+  // =========================================================================
+  // 3. 6 大店面場景
+  // =========================================================================
+  const THEMES = [
+    { id: 'italian',  name: '復古意式咖啡室', unlockAt: 0,  asset: 'bg_italian',  wall: '#1d463c', counter: '#6e472d', accent: '#f59e0b', lamp: 'rgba(255,214,120,0.28)' },
+    { id: 'hk',       name: '香港茶餐廳',     unlockAt: 2,  asset: 'bg_hk',       wall: '#d1e5dc', counter: '#e2d9c5', accent: '#047857', lamp: 'rgba(255,250,220,0.24)' },
+    { id: 'minimal',  name: '日式簡約風',     unlockAt: 4,  asset: 'bg_minimal',  wall: '#ece8e1', counter: '#d4b48c', accent: '#52525b', lamp: 'rgba(255,252,240,0.22)' },
+    { id: 'kissaten', name: '日式傳統喫茶',   unlockAt: 6,  asset: 'bg_kissaten', wall: '#3e2718', counter: '#4e2c1a', accent: '#fbbf24', lamp: 'rgba(255,180,90,0.32)' },
+    { id: 'aussie',   name: '澳式咖啡店',     unlockAt: 8,  asset: 'bg_aussie',   wall: '#f5f0e6', counter: '#c48f5c', accent: '#16a34a', lamp: 'rgba(255,244,200,0.25)' },
+    { id: 'chain',    name: '連鎖快餐式',     unlockAt: 10, asset: 'bg_chain',    wall: '#e5e7eb', counter: '#cbd5e1', accent: '#ea580c', lamp: 'rgba(255,255,255,0.26)' },
+  ];
+  let currentTheme = THEMES.find(t => t.id === saveData.selectedThemeId && saveData.maxClearedStage >= t.unlockAt) || THEMES[0];
+
+  // =========================================================================
+  // 4. 12 關經典手沖法
+  // =========================================================================
+  const STAGES = [
+    { name: '4:6 經典法', dose: 20, totalWater: 300, ratio: '1:15', timeGoal: 135, guest: '眼鏡文青', sprite: 'guest_01', hair: '#2c1e16', shirt: '#3f6212' },
+    { name: '一刀流快沖', dose: 15, totalWater: 240, ratio: '1:16', timeGoal: 120, guest: '西裝急忙客', sprite: 'guest_02', hair: '#1e1b18', shirt: '#1e3a8a' },
+    { name: '中心點滴流', dose: 15, totalWater: 210, ratio: '1:14', timeGoal: 150, guest: '慢活叔叔', sprite: 'guest_03', hair: '#57534e', shirt: '#7c2d12' },
+    { name: 'Bypass 旁路法', dose: 18, totalWater: 270, ratio: '1:15', timeGoal: 125, guest: '打卡網紅', sprite: 'guest_04', hair: '#713f12', shirt: '#be185d' },
+    { name: '分段悶蒸法', dose: 16, totalWater: 250, ratio: '1:15.6', timeGoal: 130, guest: '精品愛好者', sprite: 'guest_05', hair: '#292524', shirt: '#0f766e' },
+    { name: '低溫柔萃法', dose: 18, totalWater: 280, ratio: '1:15.5', timeGoal: 140, guest: '怕苦小姐', sprite: 'guest_06', hair: '#451a03', shirt: '#9333ea' },
+    { name: '高水流攪動', dose: 20, totalWater: 310, ratio: '1:15.5', timeGoal: 125, guest: '烘豆師行家', sprite: 'guest_07', hair: '#171717', shirt: '#334155' },
+    { name: '火山沖', dose: 20, totalWater: 260, ratio: '1:13', timeGoal: 145, guest: '喫茶店老客', sprite: 'guest_08', hair: '#78716c', shirt: '#44403c' },
+    { name: '三段平衡法', dose: 16, totalWater: 240, ratio: '1:15', timeGoal: 130, guest: '設計總監', sprite: 'guest_09', hair: '#27272a', shirt: '#0369a1' },
+    { name: '冰手沖急冷', dose: 20, totalWater: 220, ratio: '1:11+冰', timeGoal: 115, guest: '行山大叔', sprite: 'guest_10', hair: '#3f3f46', shirt: '#b45309' },
+    { name: '藝伎花香特調', dose: 15, totalWater: 245, ratio: '1:16.3', timeGoal: 135, guest: '貴婦客人', sprite: 'guest_11', hair: '#3b0764', shirt: '#9f1239' },
+    { name: 'WBrC 總決賽', dose: 20, totalWater: 320, ratio: '1:16', timeGoal: 140, guest: '世界級評審', sprite: 'guest_12', hair: '#1c1917', shirt: '#111827' },
+  ];
+  let currentStageIdx = Math.min(saveData.maxClearedStage, STAGES.length - 1);
+
+  // =========================================================================
+  // 5. 干擾庫 & Small Talk 庫
+  // =========================================================================
+  const SMALL_TALKS = [
+    { q: '「你今日用呢隻白色肋骨濾杯好靚喎！」', opts: ['係呀，排水好快！', '隨便執返嚟嘅'], good: 0 },
+    { q: '「嘩，聞落有陣白桃同花香！」', opts: ['係淺焙藝伎嚟架', '我冇噴香水呀'], good: 0 },
+    { q: '「平時你自己朝早都會飲手沖？」', opts: ['日日飲兩杯提神', '我淨係飲檸茶'], good: 0 },
+    { q: '「其實粉粗幼差少少係咪爭好遠？」', opts: ['係呀，影響萃取率', '差不多啦隨緣'], good: 0 },
+  ];
+  const INTERRUPTIONS = [
+    { q: '阿姐大叫：「呢杯唔該走甜走奶走咖啡！」', opts: ['即係俾杯暖水你', '叫佢飲隔離舖'], good: 0, avatar: 'int_auntie.png' },
+    { q: '同事：「老細話今日份糧用咖啡豆出！」', opts: ['即刻問有冇藝伎', '收工先同佢傾'], good: 0, avatar: 'int_colleague.png' },
+    { q: '外賣員：「單號 88 號可唔可以幫我拉花？」', opts: ['手沖冇奶點拉呀', '求其畫個圈算啦'], good: 0, avatar: 'int_delivery.png' },
+    { q: '阿叔：「呢度有冇得叫乾炒牛河？」', opts: ['呢度精品咖啡店', '問下隔離茶記'], good: 0, avatar: 'int_uncle.png' },
+    { q: '隔離客：「你啲咖啡可唔可以免費續杯？」', opts: ['當我快餐店呀？', '笑住唔出聲'], good: 0, avatar: 'int_auntie.png' },
+    { q: 'KOL：「等陣！唔好郁，我影條慢動作先！」', opts: ['快影！要悶蒸啦', '由佢自己慢慢影'], good: 0, avatar: 'guest_04.png' },
+    { q: '同事：「突然有神秘顧客，笑容開到最大！」', opts: ['即刻咧嘴笑', '照平常心沖住先'], good: 0, avatar: 'int_colleague.png' },
+    { q: '客人：「你個壺嘴點解咁幼，似唔似雞嘴？」', opts: ['方便控水嘛！', '係，特別訂造'], good: 0, avatar: 'int_uncle.png' },
+  ];
+
+  function getCuppingEvaluation(sweet, err, time, swirlSec, overflow, talkFail) {
+    if (overflow) return { passed: false, rank: '🌊 水浸金山・溢流災難', quote: '「啲水滿瀉到成張吧檯都係，連台底隻電子秤都游緊自由式。麻煩自己去攞地拖啦！」' };
+    if (talkFail >= 2) return { passed: false, rank: '🤡 社死現場・客人即場退錢', quote: '「你講嘢比你杯咖啡仲伏！客人聽完你嘅回答已經默默開緊 IG 準備寫小作文公審你。」' };
+    if (sweet >= 93 && Math.abs(err) <= 8) return { passed: true, rank: '🏆 傳說級・世界冠軍之手', quote: '「評審飲完第一啖直接跪低叫你師傅，連隔壁間舖啲客都聞住花香衝入嚟問幾錢一杯！」' };
+    if (sweet >= 86) return { passed: true, rank: '✨ 大師級・巴拿馬莊園之光', quote: '「乾淨到好似飲緊天山雪水，尾韻嘅佛手柑同白桃香氣喺個口度開緊演唱會！」' };
+    if (swirlSec >= 8 && sweet >= 75) return { passed: true, rank: '🌀 漩渦魔術師', quote: '「你轉到個濾杯差啲起風，雖然手腕酸到似啱啱舉完鐵，但啲萃取均勻度真係冇得頂。」' };
+    if (sweet >= 78) return { passed: true, rank: '🎯 穩健派・吧檯定海神針', quote: '「雖然中間俾個客煩到差啲想飛個濾杯埋去，但你都穩穩守住 Sweet Spot，合格有突！」' };
+    if (err > 28) return { passed: false, rank: '💧 稀釋系・無糖大麥茶', quote: '「你沖緊手沖定係洗濾紙？杯嘢淡到可以當眼藥水滴，好處係今晚一定唔會失眠。」' };
+    if (sweet >= 62) return { passed: true, rank: '😐 茶餐廳走甜水平', quote: '「唔難飲，勉強過關。但完全唔記得飲咗啲乜，下次再沖好啲啦！」' };
+    if (time < 85 && sweet < 62) return { passed: false, rank: '🍋 酸到醒神・醋飲大師', quote: '「第一啖落口，客人個表情即刻皺到好似食咗一打無糖檸檬，連隻眼都睜唔開！」' };
+    if (time > 170) return { passed: false, rank: '🪵 過萃警告・中藥舖廿四味', quote: '「苦到舌苔都即刻捲起！建議你唔好再做咖啡師，轉行去涼茶舖賣感冒茶可能仲賺錢。」' };
+    if (sweet < 35) return { passed: false, rank: '🚑 咖啡因・化學武器級別', quote: '「呢杯嘢嘅 PH 值同風味已經違反咗日內瓦公約，建議即刻封鎖現場並通知食環署。」' };
+    return { passed: false, rank: '💣 通道效應・月球表面', quote: '「粉床畀你沖到凹凸不平，啲水直接穿窿落壺，飲落去一半係水一半係焦苦，堪稱行為藝術。」' };
+  }
+
+  // =========================================================================
+  // 6. Web Audio 動態音樂與音效引擎
+  // =========================================================================
+  let audioCtx = null;
+  let masterFilter = null;
+  let bgmMode = 'lofi';
+  let bgmTimer = null;
+  let beatStep = 0;
+
+  function initAudio() {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AC();
+      masterFilter = audioCtx.createBiquadFilter();
+      masterFilter.type = 'lowpass';
+      masterFilter.frequency.value = 18000;
+      masterFilter.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+  }
+
+  function playTone(freq, dur, type = 'triangle', vol = 0.08, delay = 0) {
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime + delay;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, t);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(vol, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    osc.connect(g);
+    g.connect(masterFilter);
+    osc.start(t);
+    osc.stop(t + dur + 0.02);
+  }
+
+  function playDoorChime() {
+    initAudio();
+    playTone(880, 0.35, 'sine', 0.09, 0);
+    playTone(659.25, 0.55, 'sine', 0.08, 0.16);
+  }
+  function playGoodSfx() {
+    initAudio();
+    playTone(587.3, 0.16, 'sine', 0.11, 0);
+    playTone(880, 0.24, 'sine', 0.12, 0.08);
+  }
+  function playBadSfx() {
+    initAudio();
+    playTone(220, 0.18, 'sawtooth', 0.08, 0);
+    playTone(164.8, 0.26, 'sawtooth', 0.09, 0.10);
+  }
+  function playVinylStop() {
+    if (!audioCtx) return;
+    const t = audioCtx.currentTime;
+    const osc = audioCtx.createOscillator();
+    const g = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(220, t);
+    osc.frequency.exponentialRampToValueAtTime(28, t + 0.55);
+    g.gain.setValueAtTime(0.12, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + 0.6);
+    osc.connect(g);
+    g.connect(audioCtx.destination);
+    osc.start(t);
+    osc.stop(t + 0.62);
+  }
+
+  function startBgmLoop() {
+    if (bgmTimer) clearInterval(bgmTimer);
+    if (bgmMode === 'off') return;
+    const lofiChords = [[220, 261.6, 329.6, 392], [174.6, 220, 261.6, 329.6], [196, 246.9, 293.7, 349.2], [164.8, 196, 246.9, 293.7]];
+    const bossaChords = [[261.6, 329.6, 392, 493.9], [220, 261.6, 329.6, 392], [196, 246.9, 293.7, 349.2], [174.6, 220, 261.6, 329.6]];
+    const intervalMs = bgmMode === 'lofi' ? 680 : 520;
+    bgmTimer = setInterval(() => {
+      if (!audioCtx || gameState === 'paused' || bgmMode === 'off') return;
+      const chords = bgmMode === 'lofi' ? lofiChords : bossaChords;
+      const c = chords[beatStep % chords.length];
+      if (beatStep % 2 === 0) {
+        c.forEach((f, idx) => playTone(f, bgmMode === 'lofi' ? 1.1 : 0.45, 'sine', 0.028, idx * 0.03));
+      }
+      if (gameState === 'playing' && flowRate > 0.2) {
+        playTone(c[0] * 0.5, 0.25, 'triangle', 0.05, 0);
+      }
+      beatStep++;
+    }, intervalMs);
+  }
+
+  // =========================================================================
+  // 7. 遊戲狀態與物理核心（拉回挑戰性難度）
+  // =========================================================================
+  const canvas = document.getElementById('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  let W = 390, H = 844, DPR = 1;
+
+  let gameState = 'menu';
+  let stage = STAGES[currentStageIdx];
+  let elapsed = 0;
+  let waterInServer = 0;
+  let waterInDripper = 0;
+  let totalPoured = 0;
+  let flowRate = 0;
+  let targetFlow = 0;
+  let sweetness = 70;
+  let swirlTimer = 0;
+  let swirlAngle = 0;
+  let timeSinceSwirl = 0;
+  let isOverflow = false;
+  let talkGood = 0, talkFail = 0, talkTotal = 0;
+  let nextEventAt = 14;
+  let activeDialog = null;
+  let steamParticles = [];
+  let floatingTexts = [];
+  let screenFlash = null;
+
+  let throttlePointerId = null;
+  let swirlPointerId = null;
+  let lastSwirlPos = null;
+  let kettleOffset = { x: 0, y: 0 };
+
+  function spawnFloatingText(text, x, y, color = '#22c55e') {
+    floatingTexts.push({ text, x, y, color, life: 1.35, maxLife: 1.35 });
+  }
+
+  function resize() {
+    const rect = canvas.parentElement.getBoundingClientRect();
+    W = rect.width;
+    H = rect.height;
+    DPR = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = W * DPR;
+    canvas.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function resetBrew() {
+    stage = STAGES[currentStageIdx];
+    elapsed = 0;
+    waterInServer = 0;
+    waterInDripper = 0;
+    totalPoured = 0;
+    flowRate = 0;
+    targetFlow = 0;
+    sweetness = 70;
+    swirlTimer = 0;
+    timeSinceSwirl = 0;
+    isOverflow = false;
+    talkGood = 0; talkFail = 0; talkTotal = 0;
+    nextEventAt = 14;
+    activeDialog = null;
+    floatingTexts = [];
+    screenFlash = null;
+    kettleOffset = { x: 0, y: 0 };
+    document.getElementById('dialog-overlay').classList.remove('active');
+    document.getElementById('serve-btn').style.display = 'none';
+    document.getElementById('stage-pill').textContent = `☕ 第 ${currentStageIdx + 1} 關 · ${stage.name}`;
+  }
+
+  // =========================================================================
+  // 8. 干擾與 Small Talk 觸發（加入明確視覺與音效反饋）
+  // =========================================================================
+  function triggerDialog() {
+    const isSmallTalk = Math.random() < 0.45;
+    const pool = isSmallTalk ? SMALL_TALKS : INTERRUPTIONS;
+    const item = pool[Math.floor(Math.random() * pool.length)];
+    talkTotal++;
+    activeDialog = {
+      isSmallTalk,
+      item,
+      timeLeft: isSmallTalk ? 6.0 : 5.0,
+      maxTime: isSmallTalk ? 6.0 : 5.0,
+    };
+    const card = document.getElementById('dialog-card');
+    card.className = 'comic-card ' + (isSmallTalk ? 'smalltalk' : 'urgent');
+    document.getElementById('dialog-tag').textContent = isSmallTalk ? `💬 ${stage.guest} Small Talk` : '🚨 突發干擾';
+    document.getElementById('dialog-text').textContent = item.q;
+    document.getElementById('opt-0').textContent = item.opts[0];
+    document.getElementById('opt-1').textContent = item.opts[1];
+
+    const avatarEl = document.getElementById('dialog-avatar');
+    const avatarSrc = isSmallTalk ? `${stage.sprite}.png` : (item.avatar || 'int_auntie.png');
+    avatarEl.src = avatarSrc;
+    avatarEl.classList.add('show');
+
+    document.getElementById('dialog-overlay').classList.add('active');
+    if (masterFilter) masterFilter.frequency.setTargetAtTime(520, audioCtx.currentTime, 0.12);
+  }
+
+  function resolveDialog(choiceIdx) {
+    if (!activeDialog) return;
+    if (choiceIdx === activeDialog.item.good) {
+      const gain = activeDialog.isSmallTalk ? 5 : 3;
+      talkGood++;
+      sweetness = Math.min(100, sweetness + gain);
+      playGoodSfx();
+      spawnFloatingText(`+${gain}% 甜度 ✨`, W * 0.5, H * 0.36, '#4ade80');
+      screenFlash = { color: 'rgba(34, 197, 94, 0.22)', life: 0.35 };
+    } else {
+      const loss = activeDialog.isSmallTalk ? 5 : 9;
+      talkFail++;
+      sweetness = Math.max(0, sweetness - loss);
+      playBadSfx();
+      spawnFloatingText(`-${loss}% 扣分 💢`, W * 0.5, H * 0.36, '#f87171');
+      screenFlash = { color: 'rgba(239, 68, 68, 0.25)', life: 0.35 };
+    }
+    activeDialog = null;
+    document.getElementById('dialog-overlay').classList.remove('active');
+    if (masterFilter) masterFilter.frequency.setTargetAtTime(18000, audioCtx.currentTime, 0.15);
+    nextEventAt = elapsed + 20 + Math.random() * 12;
+  }
+  document.getElementById('opt-0').addEventListener('pointerdown', (e) => { e.stopPropagation(); resolveDialog(0); });
+  document.getElementById('opt-1').addEventListener('pointerdown', (e) => { e.stopPropagation(); resolveDialog(1); });
+
+  // =========================================================================
+  // 9. 多點觸控處理
+  // =========================================================================
+  function getThrottleRect() {
+    return { x: W - 66, y: H - 270, w: 46, h: 210 };
+  }
+  canvas.addEventListener('pointerdown', (e) => {
+    if (gameState !== 'playing') return;
+    initAudio();
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const tr = getThrottleRect();
+    if (x >= tr.x - 16 && x <= tr.x + tr.w + 16 && y >= tr.y - 20 && y <= tr.y + tr.h + 20) {
+      throttlePointerId = e.pointerId;
+      updateThrottle(y);
+    } else {
+      swirlPointerId = e.pointerId;
+      lastSwirlPos = { x, y };
+    }
+  });
+  canvas.addEventListener('pointermove', (e) => {
+    if (gameState !== 'playing') return;
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    if (e.pointerId === throttlePointerId) {
+      updateThrottle(y);
+    } else if (e.pointerId === swirlPointerId && lastSwirlPos) {
+      const dx = x - lastSwirlPos.x;
+      const dy = y - lastSwirlPos.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 1.5) {
+        swirlAngle += dist * 0.08;
+        kettleOffset.x = Math.max(-44, Math.min(44, kettleOffset.x + dx * 0.65));
+        kettleOffset.y = Math.max(-18, Math.min(18, kettleOffset.y + dy * 0.35));
+        if (waterInDripper > 4) {
+          swirlTimer += 0.04;
+          timeSinceSwirl = 0;
+        }
+      }
+      lastSwirlPos = { x, y };
+    }
+  });
+  function endPointer(e) {
+    if (e.pointerId === throttlePointerId) {
+      throttlePointerId = null;
+      targetFlow = 0;
+    }
+    if (e.pointerId === swirlPointerId) {
+      swirlPointerId = null;
+      lastSwirlPos = null;
+    }
+  }
+  canvas.addEventListener('pointerup', endPointer);
+  canvas.addEventListener('pointercancel', endPointer);
+
+  function updateThrottle(y) {
+    const tr = getThrottleRect();
+    const norm = 1 - Math.max(0, Math.min(1, (y - tr.y) / tr.h));
+    targetFlow = norm * 12;
+  }
+
+  // =========================================================================
+  // 10. 繪圖系統
+  // =========================================================================
+  function drawBackground() {
+    const bgImg = ASSETS[currentTheme.asset];
+    if (bgImg) {
+      const scale = Math.max(W / bgImg.width, H / bgImg.height);
+      const dw = bgImg.width * scale;
+      const dh = bgImg.height * scale;
+      ctx.drawImage(bgImg, (W - dw) / 2, (H - dh) / 2, dw, dh);
+    } else {
+      const g = ctx.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, currentTheme.wall);
+      g.addColorStop(0.55, currentTheme.wall);
+      g.addColorStop(0.56, currentTheme.counter);
+      g.addColorStop(1, '#1f1610');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, W, H);
+    }
+    const spot = ctx.createRadialGradient(W * 0.5, H * 0.25, 20, W * 0.5, H * 0.45, H * 0.72);
+    spot.addColorStop(0, currentTheme.lamp);
+    spot.addColorStop(1, 'rgba(0,0,0,0.28)');
+    ctx.fillStyle = spot;
+    ctx.fillRect(0, 0, W, H);
+  }
+
+  function drawCustomer() {
+    const cx = W * 0.5;
+    const breathY = Math.sin(performance.now() * 0.0025) * 2.5;
+    const img = ASSETS[stage.sprite];
+    // 客人再向下壓貼齊吧台緣，避免右臂懸空
+    const counterLineY = H * 0.635;
+    if (img) {
+      const gw = Math.min(W * 0.70, 272);
+      const gh = gw * (img.height / img.width);
+      ctx.drawImage(img, cx - gw / 2, counterLineY - gh + breathY, gw, gh);
+      return;
+    }
+  }
+
+  function drawBrewSetup() {
+    const cx = W * 0.45;
+    const serverSize = Math.min(W * 0.42, 168);
+    const serverX = cx - serverSize * 0.52;
+    const serverY = H - 308;
+
+    // 1. 分享壺水彩圖（透明底）
+    if (ASSETS.server) {
+      ctx.drawImage(ASSETS.server, serverX, serverY, serverSize, serverSize);
+    }
+
+    // 2. 分享壺內動態咖啡液：使用與玻璃壺腹吻合的「錐形梯形 clip 路徑」，徹底杜絕分離與凸出
+    const fillRatio = Math.min(1, waterInServer / stage.totalWater);
+    const bodyCx = serverX + serverSize * 0.46;
+    const topHalfW = serverSize * 0.22;
+    const botHalfW = serverSize * 0.30;
+    const bodyTopY = serverY + serverSize * 0.38;
+    const bodyBotY = serverY + serverSize * 0.84;
+
+    if (fillRatio > 0.01) {
+      const liqTopY = bodyBotY - (bodyBotY - bodyTopY) * fillRatio;
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(bodyCx - topHalfW, bodyTopY);
+      ctx.lineTo(bodyCx + topHalfW, bodyTopY);
+      ctx.lineTo(bodyCx + botHalfW, bodyBotY);
+      ctx.ellipse(bodyCx, bodyBotY, botHalfW, serverSize * 0.06, 0, 0, Math.PI, false);
+      ctx.closePath();
+      ctx.clip();
+
+      const liqGrad = ctx.createLinearGradient(bodyCx - botHalfW, liqTopY, bodyCx + botHalfW, bodyBotY);
+      liqGrad.addColorStop(0, 'rgba(138, 66, 20, 0.82)');
+      liqGrad.addColorStop(1, 'rgba(58, 22, 6, 0.94)');
+      ctx.fillStyle = liqGrad;
+      ctx.fillRect(bodyCx - botHalfW - 4, liqTopY, botHalfW * 2 + 8, (bodyBotY - liqTopY) + serverSize * 0.1);
+
+      // 液面反光橢圓
+      ctx.fillStyle = 'rgba(210, 130, 60, 0.45)';
+      ctx.beginPath();
+      const curHalfW = topHalfW + (botHalfW - topHalfW) * (1 - fillRatio);
+      ctx.ellipse(bodyCx, liqTopY, curHalfW * 0.96, serverSize * 0.032, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    // 3. 目標水位上升虛線（下移至分享壺中段，唔會再被濾杯擋住）
+    ctx.save();
+    const targetLineY = bodyTopY + 18;
+    ctx.strokeStyle = 'rgba(255, 224, 130, 0.95)';
+    ctx.lineWidth = 2;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(bodyCx - topHalfW - 4, targetLineY);
+    ctx.lineTo(bodyCx + topHalfW + 4, targetLineY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.fillStyle = '#fde68a';
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(`目標 ${stage.totalWater}g`, bodyCx + topHalfW + 8, targetLineY + 4);
+    ctx.restore();
+
+    // 4. 白色陶瓷肋骨濾杯水彩圖（透明底，底盤卡在壺口上方）
+    const dripSize = serverSize * 0.96;
+    const dripX = serverX - 2;
+    const dripY = serverY - dripSize * 0.64;
+    if (ASSETS.dripper) {
+      ctx.drawImage(ASSETS.dripper, dripX, dripY, dripSize, dripSize);
+    }
+
+    // 5. 濾杯內動態咖啡粉層
+    const bedCx = dripX + dripSize * 0.455;
+    const bedCy = dripY + dripSize * 0.43;
+    const bedLevel = Math.min(1, waterInDripper / 95);
+    if (bedLevel > 0.02) {
+      ctx.save();
+      ctx.translate(bedCx, bedCy - bedLevel * 8);
+      ctx.fillStyle = isOverflow ? '#dc2626' : 'rgba(92, 46, 18, 0.88)';
+      ctx.beginPath();
+      ctx.ellipse(0, 0, dripSize * (0.16 + bedLevel * 0.14), dripSize * (0.09 + bedLevel * 0.07), 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.strokeStyle = 'rgba(255,230,190,0.5)';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(0, 0, dripSize * (0.10 + bedLevel * 0.09), dripSize * (0.055 + bedLevel * 0.04), swirlAngle * 0.12, 0, Math.PI * 1.45);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    // 6. 重做呼吸發光「雙層黃金注水圈」
+    const pulse = Math.sin(performance.now() * 0.005) * 0.015;
+    const inZone = Math.hypot(kettleOffset.x, kettleOffset.y) <= 28;
+    ctx.save();
+    ctx.strokeStyle = inZone ? 'rgba(251, 191, 36, 0.95)' : 'rgba(248, 113, 113, 0.85)';
+    ctx.lineWidth = 2.8;
+    ctx.setLineDash([7, 5]);
+    ctx.beginPath();
+    ctx.ellipse(bedCx, bedCy - 4, dripSize * (0.21 + pulse), dripSize * (0.12 + pulse * 0.6), 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.strokeStyle = inZone ? 'rgba(255, 243, 199, 0.45)' : 'rgba(248, 113, 113, 0.30)';
+    ctx.lineWidth = 6;
+    ctx.beginPath();
+    ctx.ellipse(bedCx, bedCy - 4, dripSize * 0.14, dripSize * 0.08, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+
+    // 7. 手繪水彩細口壺與鎖死壺嘴座標的水柱（旋轉矩陣同步計算）
+    if (gameState === 'playing') {
+      const kx = bedCx + 76 + kettleOffset.x;
+      const ky = dripY - 46 + kettleOffset.y;
+      const tiltRad = -(flowRate / 12) * 0.36;
+      const kw = 144;
+      const kh = ASSETS.kettle ? kw * (ASSETS.kettle.height / ASSETS.kettle.width) : 100;
+
+      // 計算壺嘴相對旋轉中心 (kx, ky) 的局部偏移，並依 tiltRad 旋轉
+      const localSpoutX = -kw * 0.43;
+      const localSpoutY = -kh * 0.10;
+      const cosR = Math.cos(tiltRad);
+      const sinR = Math.sin(tiltRad);
+      const spoutX = kx + (localSpoutX * cosR - localSpoutY * sinR);
+      const spoutY = ky + (localSpoutX * sinR + localSpoutY * cosR);
+
+      if (flowRate > 0.25) {
+        const landX = bedCx + kettleOffset.x * 0.35;
+        const landY = bedCy + kettleOffset.y * 0.25;
+        ctx.save();
+        ctx.strokeStyle = 'rgba(235, 248, 255, 0.92)';
+        ctx.lineWidth = Math.max(2.2, flowRate * 0.85);
+        ctx.lineCap = 'round';
+        ctx.beginPath();
+        ctx.moveTo(spoutX, spoutY);
+        ctx.quadraticCurveTo(spoutX - 10, (spoutY + landY) * 0.5, landX, landY);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      if (ASSETS.kettle) {
+        ctx.save();
+        ctx.translate(kx, ky);
+        ctx.rotate(tiltRad);
+        ctx.drawImage(ASSETS.kettle, -kw * 0.52, -kh * 0.45, kw, kh);
+        ctx.restore();
+      }
+    }
+
+    // 8. 蒸氣粒子
+    steamParticles.forEach(p => {
+      ctx.fillStyle = `rgba(255,255,255,${p.a})`;
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+  }
+
+  function drawFeedbackOverlays() {
+    if (screenFlash && screenFlash.life > 0) {
+      ctx.fillStyle = screenFlash.color;
+      ctx.globalAlpha = screenFlash.life / 0.35;
+      ctx.fillRect(0, 0, W, H);
+      ctx.globalAlpha = 1;
+    }
+    floatingTexts.forEach(ft => {
+      ctx.save();
+      ctx.globalAlpha = Math.max(0, ft.life / ft.maxLife);
+      ctx.font = '900 22px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#1a1410';
+      ctx.strokeText(ft.text, ft.x, ft.y);
+      ctx.fillStyle = ft.color;
+      ctx.fillText(ft.text, ft.x, ft.y);
+      ctx.restore();
+    });
+  }
+
+  function drawScale() {
+    const sw = W * 0.72;
+    const sh = 114;
+    const sx = 18;
+    const sy = H - sh - 22;
+
+    ctx.fillStyle = '#141414';
+    ctx.strokeStyle = '#3f3f46';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(sx, sy, sw, sh, 14); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.12)';
+    ctx.beginPath(); ctx.roundRect(sx + 12, sy + 12, sw - 24, 10, 5); ctx.fill();
+    ctx.fillStyle = sweetness >= 78 ? '#22c55e' : sweetness >= 50 ? '#f59e0b' : '#ef4444';
+    ctx.beginPath(); ctx.roundRect(sx + 12, sy + 12, (sw - 24) * (sweetness / 100), 10, 5); ctx.fill();
+
+    ctx.fillStyle = '#fde68a';
+    ctx.font = 'bold 12px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(`甜度 ${Math.round(sweetness)}%`, sx + 14, sy + 42);
+    ctx.textAlign = 'right';
+    ctx.fillText(`目標 ${stage.totalWater}g (${stage.dose}g/${stage.ratio})`, sx + sw - 14, sy + 42);
+
+    const mins = String(Math.floor(elapsed / 60)).padStart(2, '0');
+    const secs = String(Math.floor(elapsed % 60)).padStart(2, '0');
+    ctx.fillStyle = '#f8fafc';
+    ctx.font = '900 32px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(`${mins}:${secs}`, sx + 14, sy + 90);
+    ctx.textAlign = 'right';
+    ctx.fillStyle = totalPoured > stage.totalWater + 10 ? '#f87171' : '#34d399';
+    ctx.fillText(`${totalPoured.toFixed(0)}g`, sx + sw - 14, sy + 90);
+  }
+
+  function drawThrottle() {
+    const tr = getThrottleRect();
+    ctx.fillStyle = 'rgba(20,16,14,0.82)';
+    ctx.strokeStyle = 'rgba(255,224,178,0.45)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.roundRect(tr.x, tr.y, tr.w, tr.h, 16); ctx.fill(); ctx.stroke();
+
+    // 黃金流速區間縮窄（更具挑戰性）
+    ctx.fillStyle = 'rgba(245, 158, 11, 0.30)';
+    ctx.fillRect(tr.x + 4, tr.y + tr.h * 0.44, tr.w - 8, tr.h * 0.20);
+
+    const norm = Math.max(0, Math.min(1, flowRate / 12));
+    const knobY = tr.y + tr.h * (1 - norm);
+    ctx.fillStyle = '#f59e0b';
+    ctx.strokeStyle = '#1f130b';
+    ctx.lineWidth = 2.5;
+    ctx.beginPath(); ctx.roundRect(tr.x - 6, knobY - 12, tr.w + 12, 24, 10); ctx.fill(); ctx.stroke();
+
+    ctx.fillStyle = '#fff';
+    ctx.font = 'bold 11px monospace';
+    ctx.textAlign = 'center';
+    ctx.fillText(`${flowRate.toFixed(1)}`, tr.x + tr.w / 2, tr.y - 8);
+  }
+
+  // =========================================================================
+  // 11. 主循環（提高遊戲難度：控流速＋繞圈＋黃金圈對準）
+  // =========================================================================
+  let lastTs = performance.now();
+  function loop(ts) {
+    const rawDt = Math.min(0.05, (ts - lastTs) / 1000);
+    lastTs = ts;
+    const dt = activeDialog ? rawDt * 0.7 : rawDt;
+
+    if (gameState === 'playing') {
+      elapsed += dt;
+      flowRate += (targetFlow - flowRate) * Math.min(1, dt * 8);
+      if (flowRate > 0.1) {
+        totalPoured += flowRate * dt;
+        waterInDripper += flowRate * dt;
+        timeSinceSwirl += dt;
+      }
+      const drain = Math.min(waterInDripper, (2.2 + waterInDripper * 0.04) * dt);
+      waterInDripper -= drain;
+      waterInServer += drain;
+
+      if (waterInDripper > 92) {
+        isOverflow = true;
+        sweetness = Math.max(0, sweetness - dt * 18);
+      }
+
+      // 黃金流速甜蜜區縮窄至 4.2 ~ 6.8，且必須配合繞圈與對準黃金圈
+      const inZone = Math.hypot(kettleOffset.x, kettleOffset.y) <= 28;
+      if (flowRate > 0.4) {
+        if (flowRate >= 4.2 && flowRate <= 6.8 && inZone) {
+          sweetness = Math.min(100, sweetness + dt * 0.75);
+        } else if (flowRate > 8.6 || !inZone) {
+          sweetness = Math.max(0, sweetness - dt * 2.2);
+        }
+        // 長時間掛機唔繞圈會產生通道效應扣甜度
+        if (timeSinceSwirl > 3.5) {
+          sweetness = Math.max(0, sweetness - dt * 1.4);
+        }
+      }
+
+      if (!activeDialog && elapsed >= nextEventAt && totalPoured < stage.totalWater * 0.88) {
+        triggerDialog();
+      }
+      if (activeDialog) {
+        activeDialog.timeLeft -= rawDt;
+        const pct = Math.max(0, (activeDialog.timeLeft / activeDialog.maxTime) * 100);
+        document.getElementById('dialog-timer-fill').style.width = pct + '%';
+        if (activeDialog.timeLeft <= 0) resolveDialog(-1);
+      }
+
+      if (Math.random() < 0.25 && totalPoured > 5) {
+        steamParticles.push({ x: W * 0.45 + (Math.random() - 0.5) * 40, y: H - 355, r: 4 + Math.random() * 6, a: 0.35 });
+      }
+      steamParticles.forEach(p => { p.y -= 24 * dt; p.r += 4 * dt; p.a -= 0.18 * dt; });
+      steamParticles = steamParticles.filter(p => p.a > 0);
+
+      if (totalPoured >= stage.totalWater * 0.96 && flowRate < 0.5) {
+        gameState = 'serve_ready';
+        document.getElementById('serve-btn').style.display = 'block';
+      }
+    }
+
+    if (screenFlash) {
+      screenFlash.life -= rawDt;
+      if (screenFlash.life <= 0) screenFlash = null;
+    }
+    floatingTexts.forEach(ft => {
+      ft.y -= 36 * rawDt;
+      ft.life -= rawDt;
+    });
+    floatingTexts = floatingTexts.filter(ft => ft.life > 0);
+
+    drawBackground();
+    drawCustomer();
+    drawBrewSetup();
+    drawScale();
+    drawThrottle();
+    drawFeedbackOverlays();
+    requestAnimationFrame(loop);
+  }
+  requestAnimationFrame(loop);
+
+  // =========================================================================
+  // 12. UI、場景解鎖與排行榜綁定
+  // =========================================================================
+  const cafeNameInput = document.getElementById('cafe-name-input');
+  cafeNameInput.value = saveData.cafeName || '';
+  cafeNameInput.addEventListener('input', () => {
+    saveData.cafeName = cafeNameInput.value.trim();
+    persistSave();
+  });
+
+  function updateStageProgressUI() {
+    currentStageIdx = Math.min(saveData.maxClearedStage, STAGES.length - 1);
+    const s = STAGES[currentStageIdx];
+    const clearedText = saveData.maxClearedStage >= STAGES.length
+      ? '🏆 已全破 12 關！重溫總決賽'
+      : `已通關 ${saveData.maxClearedStage} / ${STAGES.length} 關`;
+    document.getElementById('next-stage-title').textContent = `目前挑戰：第 ${currentStageIdx + 1} 關 · ${s.name}`;
+    document.getElementById('next-stage-desc').textContent = `客人：${s.guest} · ${s.dose}g : ${s.totalWater}g (${s.ratio}) · ${clearedText}`;
+  }
+
+  function renderThemeButtons(containerId) {
+    const el = document.getElementById(containerId);
+    el.innerHTML = '';
+    THEMES.forEach(t => {
+      const unlocked = saveData.maxClearedStage >= t.unlockAt;
+      const btn = document.createElement('button');
+      btn.className = 'theme-btn'
+        + (currentTheme.id === t.id ? ' selected' : '')
+        + (!unlocked ? ' locked' : '');
+      if (unlocked) {
+        btn.innerHTML = `${t.name}`;
+        btn.onclick = () => {
+          currentTheme = t;
+          saveData.selectedThemeId = t.id;
+          persistSave();
+          renderThemeButtons('start-theme-grid');
+          renderThemeButtons('pause-theme-grid');
+        };
+      } else {
+        btn.innerHTML = `🔒 ${t.name}<span class="unlock-hint">過第 ${t.unlockAt} 關解鎖</span>`;
+        btn.disabled = true;
+      }
+      el.appendChild(btn);
+    });
+  }
+
+  updateStageProgressUI();
+  renderThemeButtons('start-theme-grid');
+  renderThemeButtons('pause-theme-grid');
+
+  document.getElementById('start-game-btn').onclick = () => {
+    saveData.cafeName = cafeNameInput.value.trim();
+    persistSave();
+    initAudio();
+    playDoorChime();
+    startBgmLoop();
+    resetBrew();
+    gameState = 'playing';
+    document.getElementById('start-modal').classList.remove('active');
+  };
+  document.getElementById('pause-btn').onclick = () => {
+    if (gameState !== 'playing' && gameState !== 'serve_ready') return;
+    gameState = 'paused';
+    renderThemeButtons('pause-theme-grid');
+    document.getElementById('pause-modal').classList.add('active');
+  };
+  document.getElementById('resume-btn').onclick = () => {
+    gameState = totalPoured >= stage.totalWater * 0.96 ? 'serve_ready' : 'playing';
+    document.getElementById('pause-modal').classList.remove('active');
+  };
+  document.getElementById('restart-btn').onclick = () => {
+    resetBrew();
+    gameState = 'playing';
+    document.getElementById('pause-modal').classList.remove('active');
+  };
+  document.getElementById('back-menu-btn').onclick = () => {
+    gameState = 'menu';
+    updateStageProgressUI();
+    renderThemeButtons('start-theme-grid');
+    document.getElementById('pause-modal').classList.remove('active');
+    document.getElementById('start-modal').classList.add('active');
+  };
+  document.getElementById('bgm-btn').onclick = () => {
+    bgmMode = bgmMode === 'lofi' ? 'bossa' : bgmMode === 'bossa' ? 'off' : 'lofi';
+    document.getElementById('bgm-btn').style.opacity = bgmMode === 'off' ? '0.45' : '1';
+    initAudio();
+    startBgmLoop();
+  };
+  document.getElementById('music-lofi').onclick = () => { bgmMode = 'lofi'; startBgmLoop(); };
+  document.getElementById('music-bossa').onclick = () => { bgmMode = 'bossa'; startBgmLoop(); };
+  document.getElementById('music-off').onclick = () => { bgmMode = 'off'; startBgmLoop(); };
+
+  let lastResult = null;
+  document.getElementById('serve-btn').onclick = () => {
+    document.getElementById('serve-btn').style.display = 'none';
+    const err = totalPoured - stage.totalWater;
+    const ev = getCuppingEvaluation(sweetness, err, elapsed, swirlTimer, isOverflow, talkFail);
+    if (!ev.passed) playVinylStop();
+
+    const unlockBanner = document.getElementById('unlock-banner');
+    unlockBanner.style.display = 'none';
+
+    if (ev.passed && currentStageIdx >= saveData.maxClearedStage && saveData.maxClearedStage < STAGES.length) {
+      saveData.maxClearedStage = currentStageIdx + 1;
+      persistSave();
+      const newlyUnlocked = THEMES.find(t => t.unlockAt === saveData.maxClearedStage);
+      if (newlyUnlocked) {
+        unlockBanner.textContent = `🎉 恭喜！已解鎖新咖啡店場景：【${newlyUnlocked.name}】！`;
+        unlockBanner.style.display = 'block';
+      }
+      renderThemeButtons('start-theme-grid');
+      renderThemeButtons('pause-theme-grid');
+    }
+
+    lastResult = {
+      name: saveData.cafeName || '匿名咖啡館',
+      stage: `第${currentStageIdx + 1}關 ${stage.name}`,
+      score: Math.round(sweetness),
+      err: Number(err.toFixed(1)),
+      time: Math.round(elapsed),
+    };
+
+    const submitBtn = document.getElementById('submit-lb-btn');
+    submitBtn.disabled = false;
+    submitBtn.textContent = '📤 提交成績到全球排行榜';
+
+    const nextBtn = document.getElementById('next-stage-btn');
+    if (ev.passed && currentStageIdx < STAGES.length - 1) {
+      nextBtn.style.display = 'block';
+    } else {
+      nextBtn.style.display = 'none';
+    }
+
+    document.getElementById('result-rank').textContent = ev.rank;
+    document.getElementById('result-subtitle').textContent = `${stage.guest} 試飲後嘅真實反應：`;
+    document.getElementById('result-quote').textContent = ev.quote;
+    document.getElementById('res-sweet').textContent = `${Math.round(sweetness)}%`;
+    document.getElementById('res-err').textContent = `${err >= 0 ? '+' : ''}${err.toFixed(1)}g`;
+    document.getElementById('res-time').textContent = `${String(Math.floor(elapsed / 60)).padStart(2, '0')}:${String(Math.floor(elapsed % 60)).padStart(2, '0')}`;
+    document.getElementById('res-talk').textContent = `${talkGood} / ${talkTotal}`;
+    gameState = 'result';
+    document.getElementById('result-modal').classList.add('active');
+  };
+
+  document.getElementById('submit-lb-btn').onclick = async () => {
+    if (!lastResult) return;
+    const btn = document.getElementById('submit-lb-btn');
+    btn.disabled = true;
+    btn.textContent = '⏳ 提交中...';
+    try {
+      await fetch(LEADERBOARD_API_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(lastResult),
+      });
+      btn.textContent = '✅ 已提交到全球排行榜！';
+    } catch (e) {
+      btn.disabled = false;
+      btn.textContent = '❌ 提交失敗，再試一次';
+    }
+  };
+
+  async function loadLeaderboard() {
+    const listEl = document.getElementById('lb-list');
+    listEl.innerHTML = '<div style="text-align:center; padding:16px; color:#6b4f3a;">載入排行榜中...</div>';
+    try {
+      const res = await fetch(LEADERBOARD_API_URL);
+      const data = await res.json();
+      const rows = Array.isArray(data) ? data : (data.records || data.data || []);
+      if (!rows.length) {
+        listEl.innerHTML = '<div style="text-align:center; padding:16px; color:#6b4f3a;">暫無紀錄，快啲成為第一位冠軍！</div>';
+        return;
+      }
+      rows.sort((a, b) => (Number(b.score) || 0) - (Number(a.score) || 0));
+      listEl.innerHTML = rows.slice(0, 10).map((r, i) => `
+        <div class="lb-row">
+          <span class="lb-rank">#${i + 1}</span>
+          <span class="lb-name">${String(r.name || '匿名咖啡館').replace(/</g, '&lt;')}</span>
+          <span class="lb-score">${r.score ?? 0}%</span>
+        </div>
+      `).join('');
+    } catch (e) {
+      listEl.innerHTML = '<div style="text-align:center; padding:16px; color:#b91c1c;">無法讀取排行榜，請稍後再試。</div>';
+    }
+  }
+
+  document.getElementById('open-lb-btn').onclick = () => {
+    document.getElementById('lb-modal').classList.add('active');
+    loadLeaderboard();
+  };
+  document.getElementById('close-lb-btn').onclick = () => {
+    document.getElementById('lb-modal').classList.remove('active');
+  };
+
+  document.getElementById('retry-stage-btn').onclick = () => {
+    resetBrew();
+    gameState = 'playing';
+    document.getElementById('result-modal').classList.remove('active');
+  };
+  document.getElementById('next-stage-btn').onclick = () => {
+    currentStageIdx = Math.min(currentStageIdx + 1, STAGES.length - 1);
+    resetBrew();
+    playDoorChime();
+    gameState = 'playing';
+    document.getElementById('result-modal').classList.remove('active');
+  };
+  document.getElementById('menu-from-result-btn').onclick = () => {
+    gameState = 'menu';
+    updateStageProgressUI();
+    renderThemeButtons('start-theme-grid');
+    document.getElementById('result-modal').classList.remove('active');
+    document.getElementById('start-modal').classList.add('active');
+  };
+})();
+</script>
+</body>
+</html>
